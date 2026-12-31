@@ -1,0 +1,33 @@
+---
+import Base from "@/layouts/Base.astro";
+import Bio from "@/components/Bio.astro";
+import PostList from "@/components/PostList.astro";
+import TagList from "@/components/TagList.astro";
+import { countTags, getPosts } from "@/lib/posts";
+
+const posts = await getPosts();
+const tags = countTags(posts);
+---
+
+<Base>
+  <h1 class="visually-hidden">글 목록</h1>
+  <Bio />
+  <div class="tags">
+    <TagList tags={tags} />
+  </div>
+  <PostList posts={posts} />
+</Base>
+
+<style>
+  .tags {
+    margin: 32px 0 40px;
+    padding: 32px 0;
+    border-top: 1px solid var(--divider);
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .tags:empty {
+    padding: 0;
+    border-bottom: none;
+  }
+</style>

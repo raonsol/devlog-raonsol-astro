@@ -1,0 +1,66 @@
+---
+import Base from "@/layouts/Base.astro";
+import PageTitle from "@/components/PageTitle.astro";
+import { getPosts, groupSeries, seriesUrl } from "@/lib/posts";
+import { formatDate } from "@/lib/text";
+
+const series = groupSeries(await getPosts());
+---
+
+<Base title="시리즈" description="시리즈별 글 목록">
+  <PageTitle title="시리즈">
+    <p>시리즈 {series.length}개</p>
+  </PageTitle>
+  {series.length === 0 ? (
+    <p class="empty">아직 시리즈가 없습니다.</p>
+  ) : (
+    <ul>
+      {series.map((item) => (
+        <li>
+          <h2>
+            <a href={seriesUrl(item.name)}>{item.name}</a>
+          </h2>
+          <p>
+            글 {item.posts.length}개 · 마지막 글{" "}
+            <time datetime={item.lastUpdated.toISOString()}>
+              {formatDate(item.lastUpdated)}
+            </time>
+          </p>
+        </li>
+      ))}
+    </ul>
+  )}
+</Base>
+
+<style>
+  li + li {
+    margin-top: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--divider);
+  }
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  h2 a {
+    text-decoration: none;
+  }
+
+  h2 a:hover {
+    text-decoration: underline;
+  }
+
+  li p {
+    font-size: 14.4px;
+    color: var(--text-tertiary);
+  }
+
+  .empty {
+    padding: 80px 0;
+    text-align: center;
+    color: var(--text-tertiary);
+  }
+</style>

@@ -1,0 +1,58 @@
+---
+import { tagUrl, type Count } from "@/lib/posts";
+
+interface Props {
+  /** 이름만 주면 개수 없이, Count를 주면 개수와 함께 보인다. */
+  tags: (string | Count)[];
+  selected?: string;
+}
+
+const { tags, selected } = Astro.props;
+const items = tags.map((tag) =>
+  typeof tag === "string" ? { name: tag, count: undefined } : tag,
+);
+---
+
+{items.length > 0 && (
+  <ul class="tags">
+    {items.map((tag) => (
+      <li>
+        <a
+          href={tagUrl(tag.name)}
+          aria-current={tag.name === selected ? "page" : undefined}
+        >
+          {tag.name}
+          {tag.count !== undefined && ` (${tag.count})`}
+        </a>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  a {
+    display: inline-block;
+    padding: 6px 11.2px;
+    border-radius: 50px;
+    background-color: var(--surface);
+    color: var(--tag-text);
+    font-size: 14.4px;
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+
+  a:hover {
+    background-color: var(--surface-hover);
+  }
+
+  a[aria-current="page"] {
+    background-color: var(--tag-selected-bg);
+    color: var(--tag-selected-text);
+  }
+</style>

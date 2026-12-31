@@ -1,0 +1,32 @@
+---
+import Base from "@/layouts/Base.astro";
+import PageTitle from "@/components/PageTitle.astro";
+import PostList from "@/components/PostList.astro";
+import { getPosts, groupSeries, toSlug, type Series } from "@/lib/posts";
+import { formatDate } from "@/lib/text";
+
+export async function getStaticPaths() {
+  return groupSeries(await getPosts()).map((series) => ({
+    params: { series: toSlug(series.name) },
+    props: { series },
+  }));
+}
+
+interface Props {
+  series: Series;
+}
+
+const { series } = Astro.props;
+---
+
+<Base title={`시리즈: ${series.name}`} description={`${series.name} 시리즈`}>
+  <PageTitle label="SERIES" title={series.name}>
+    <p>
+      글 {series.posts.length}개 · 마지막 글{" "}
+      <time datetime={series.lastUpdated.toISOString()}>
+        {formatDate(series.lastUpdated)}
+      </time>
+    </p>
+  </PageTitle>
+  <PostList posts={series.posts} />
+</Base>

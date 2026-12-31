@@ -1,0 +1,48 @@
+---
+import Base from "@/layouts/Base.astro";
+import PageTitle from "@/components/PageTitle.astro";
+import PostList from "@/components/PostList.astro";
+import TagList from "@/components/TagList.astro";
+import {
+  countTags,
+  getPosts,
+  toSlug,
+  type Count,
+  type Post,
+} from "@/lib/posts";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const tags = countTags(posts);
+  return tags.map((tag) => ({
+    params: { tag: toSlug(tag.name) },
+    props: {
+      tag,
+      tags,
+      posts: posts.filter((post) => post.data.tags.includes(tag.name)),
+    },
+  }));
+}
+
+interface Props {
+  tag: Count;
+  tags: Count[];
+  posts: Post[];
+}
+
+const { tag, tags, posts } = Astro.props;
+---
+
+<Base title={`#${tag.name}`} description={`${tag.name} 태그가 붙은 글`}>
+  <PageTitle label="TAG" title={`#${tag.name}`}>
+    <p class="count">글 {posts.length}개</p>
+    <TagList tags={tags} selected={tag.name} />
+  </PageTitle>
+  <PostList posts={posts} />
+</Base>
+
+<style>
+  .count {
+    margin-bottom: 16px;
+  }
+</style>

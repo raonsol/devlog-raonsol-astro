@@ -1,0 +1,32 @@
+---
+import { site } from "@/site.config";
+---
+
+<footer>
+  <span>
+    © {new Date().getFullYear()} {site.author}
+  </span>
+  <span>
+    · Built with <a href="https://astro.build">Astro</a>
+  </span>
+</footer>
+
+<style>
+  footer {
+    margin-top: 64px;
+    padding: 40px 15px;
+    border-top: 1px solid var(--divider);
+    text-align: center;
+    font-size: 14.6px;
+    font-weight: 300;
+    color: var(--text-secondary);
+  }
+
+  span + span {
+    margin-left: 4px;
+  }
+
+  a {
+    color: var(--text);
+  }
+</style>

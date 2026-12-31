@@ -1,0 +1,62 @@
+---
+import { site } from "@/site.config";
+
+const { repo, issueTerm } = site.comments;
+---
+
+{repo && (
+  <section
+    class="comments"
+    aria-label="댓글"
+    data-comments
+    data-repo={repo}
+    data-issue-term={issueTerm}
+  />
+)}
+
+<script>
+  const container = document.querySelector<HTMLElement>("[data-comments]");
+
+  const utterancesTheme = () =>
+    document.documentElement.dataset.theme === "dark"
+      ? "github-dark"
+      : "github-light";
+
+  if (container) {
+    // 댓글 영역이 화면에 가까워졌을 때에만 불러온다.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        const script = document.createElement("script");
+        script.src = "https://utteranc.es/client.js";
+        script.async = true;
+        script.crossOrigin = "anonymous";
+        script.setAttribute("repo", container.dataset.repo ?? "");
+        script.setAttribute("issue-term", container.dataset.issueTerm ?? "");
+        script.setAttribute("theme", utterancesTheme());
+        container.append(script);
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(container);
+
+    document.addEventListener("themechange", () => {
+      container
+        .querySelector<HTMLIFrameElement>("iframe.utterances-frame")
+        ?.contentWindow?.postMessage(
+          { type: "set-theme", theme: utterancesTheme() },
+          "https://utteranc.es",
+        );
+    });
+  }
+</script>
+
+<style>
+  .comments {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--divider);
+    min-height: 120px;
+  }
+</style>

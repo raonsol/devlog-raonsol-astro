@@ -1,0 +1,202 @@
+---
+import { render } from "astro:content";
+import Base from "@/layouts/Base.astro";
+import Bio from "@/components/Bio.astro";
+import Comments from "@/components/Comments.astro";
+import SeriesBox from "@/components/SeriesBox.astro";
+import TagList from "@/components/TagList.astro";
+import Toc from "@/components/Toc.astro";
+import {
+  getPosts,
+  groupSeries,
+  postSlug,
+  postUrl,
+  type Post,
+} from "@/lib/posts";
+import { excerpt, formatDate, readingMinutes } from "@/lib/text";
+import "katex/dist/katex.min.css";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const allSeries = groupSeries(posts);
+  return posts.map((post, index) => ({
+    params: { slug: postSlug(post) },
+    props: {
+      post,
+      // posts는 최신순이라 앞쪽이 더 새 글이다.
+      newer: posts[index - 1],
+      older: posts[index + 1],
+      series: allSeries.find((item) => item.name === post.data.series),
+    },
+  }));
+}
+
+interface Props {
+  post: Post;
+  newer?: Post;
+  older?: Post;
+  series?: ReturnType<typeof groupSeries>[number];
+}
+
+const { post, newer, older, series } = Astro.props;
+const { Content, headings } = await render(post);
+const { title, date, update, tags } = post.data;
+const body = post.body ?? "";
+const updated = update && update.getTime() !== date.getTime() ? update : null;
+---
+
+<Base
+  title={title}
+  description={post.data.description ?? excerpt(body, 160)}
+  type="article"
+  publishedTime={date}
+  modifiedTime={update ?? date}
+>
+  <article>
+    <header class="post-header">
+      <h1>{title}</h1>
+      <p class="meta">
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        {updated && (
+          <span>
+            (수정{" "}
+            <time datetime={updated.toISOString()}>{formatDate(updated)}</time>)
+          </span>
+        )}
+        <span aria-hidden="true">·</span>
+        <span>읽는 데 {readingMinutes(body)}분</span>
+      </p>
+      <TagList tags={tags} />
+    </header>
+
+    {series && <SeriesBox series={series} current={post} />}
+
+    <div class="layout">
+      <div class="prose">
+        <Content />
+      </div>
+      <div class="side">
+        <Toc headings={headings} />
+      </div>
+    </div>
+  </article>
+
+  <nav class="pager" aria-label="이전 글과 다음 글">
+    {older ? (
+      <a href={postUrl(older)} rel="prev">
+        <span>← 이전 글</span>
+        <strong>{older.data.title}</strong>
+      </a>
+    ) : (
+      <span />
+    )}
+    {newer && (
+      <a class="next" href={postUrl(newer)} rel="next">
+        <span>다음 글 →</span>
+        <strong>{newer.data.title}</strong>
+      </a>
+    )}
+  </nav>
+
+  <Bio />
+  <Comments />
+</Base>
+
+<style>
+  .post-header {
+    margin-bottom: 48px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  h1 {
+    margin-bottom: 16px;
+    font-size: 44.8px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+    font-size: 15.2px;
+    color: var(--text-tertiary);
+  }
+
+  .layout {
+    position: relative;
+  }
+
+  /* 넓은 화면에서는 목차를 본문 오른쪽 바깥에 띄운다. */
+  .side {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 48px);
+    height: 100%;
+  }
+
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 96px 0 48px;
+  }
+
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 0 1 280px;
+    min-width: 0;
+    padding: 18px 16px;
+    border-radius: 6px;
+    background-color: var(--surface);
+    text-decoration: none;
+    transition: background-color 0.3s;
+  }
+
+  .pager a:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .pager a.next {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .pager span {
+    font-size: 12.8px;
+    color: var(--text-tertiary);
+  }
+
+  .pager strong {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  @media (max-width: 1300px) {
+    .side {
+      display: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    h1 {
+      font-size: 34px;
+    }
+
+    .pager {
+      flex-direction: column;
+    }
+
+    .pager a {
+      flex-basis: auto;
+    }
+  }
+</style>

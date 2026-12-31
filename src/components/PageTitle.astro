@@ -1,0 +1,57 @@
+---
+interface Props {
+  label?: string;
+  title: string;
+}
+
+const { label, title } = Astro.props;
+---
+
+<header>
+  {label && <p class="label">{label}</p>}
+  <h1>{title}</h1>
+  <div class="meta">
+    <slot />
+  </div>
+</header>
+
+<style>
+  header {
+    margin-bottom: 40px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .label {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 2px 6px;
+    background-color: var(--text);
+    color: var(--bg);
+    font-size: 14.4px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  h1 {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    margin-top: 16px;
+    color: var(--text-secondary);
+  }
+
+  .meta:empty {
+    display: none;
+  }
+
+  @media (max-width: 480px) {
+    h1 {
+      font-size: 32px;
+    }
+  }
+</style>

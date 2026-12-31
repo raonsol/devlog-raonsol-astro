@@ -1,0 +1,185 @@
+---
+import { site } from "@/site.config";
+
+const nav = [
+  {
+    href: "/tags/",
+    label: "태그",
+    path: "M3 3h8l10 10-8 8L3 11V3z M7.5 7.5h.01",
+  },
+  {
+    href: "/series/",
+    label: "시리즈",
+    path: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",
+  },
+  {
+    href: "/rss.xml",
+    label: "RSS",
+    path: "M4 11a9 9 0 0 1 9 9 M4 4a16 16 0 0 1 16 16 M5 19h.01",
+  },
+  {
+    href: "/search/",
+    label: "검색",
+    path: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3",
+  },
+];
+---
+
+<header class="site-header" data-header>
+  <div class="inner">
+    <a class="title" href="/">
+      {site.title}
+    </a>
+    <nav aria-label="주요 메뉴">
+      <button type="button" class="icon" data-theme-toggle>
+        <span class="visually-hidden">밝은 테마와 어두운 테마 바꾸기</span>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M12 1v2 M12 21v2 M4.2 4.2l1.4 1.4 M18.4 18.4l1.4 1.4 M1 12h2 M21 12h2 M4.2 19.8l1.4-1.4 M18.4 5.6l1.4-1.4"></path>
+        </svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+        </svg>
+      </button>
+      {nav.map((item) => (
+        <a class="icon" href={item.href} aria-label={item.label}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={item.path} />
+          </svg>
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+
+  document
+    .querySelector("[data-theme-toggle]")
+    ?.addEventListener("click", () => {
+      const next = root.dataset.theme === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        // 저장소를 못 쓰는 환경에서는 이번 화면에서만 바뀐다.
+      }
+      document.dispatchEvent(new CustomEvent("themechange", { detail: next }));
+    });
+
+  // 아래로 내릴 때 헤더를 숨기고, 올리면 다시 보인다.
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  let lastY = window.scrollY;
+  let queued = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        header?.classList.toggle("hidden", y > lastY && y > 400);
+        lastY = y;
+        queued = false;
+      });
+    },
+    { passive: true },
+  );
+</script>
+
+<style>
+  .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 999;
+    height: var(--header-height);
+    background-color: var(--header-bg);
+    box-shadow: 0 0 8px var(--header-shadow);
+    backdrop-filter: blur(5px);
+    transition:
+      transform 0.4s,
+      opacity 0.4s;
+  }
+
+  .site-header.hidden:not(:focus-within) {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  .inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+    margin: 0 64px;
+  }
+
+  .title {
+    font-family: var(--font-title);
+    font-size: 24px;
+    letter-spacing: -1px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--icon);
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+
+  .icon:hover {
+    color: var(--text);
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  :global([data-theme="light"]) .moon,
+  :global([data-theme="dark"]) .sun {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .inner {
+      margin: 0 15px;
+    }
+
+    .title {
+      font-size: 20px;
+    }
+
+    .icon {
+      width: 32px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header {
+      transition: none;
+    }
+  }
+</style>

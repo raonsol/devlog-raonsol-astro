@@ -1,0 +1,26 @@
+---
+import Base from "@/layouts/Base.astro";
+import PageTitle from "@/components/PageTitle.astro";
+import PostList from "@/components/PostList.astro";
+import TagList from "@/components/TagList.astro";
+import { countTags, getPosts } from "@/lib/posts";
+
+const posts = await getPosts();
+const tags = countTags(posts);
+---
+
+<Base title="태그" description="태그별 글 목록">
+  <PageTitle title="태그">
+    <p class="count">
+      태그 {tags.length}개 · 글 {posts.length}개
+    </p>
+    <TagList tags={tags} />
+  </PageTitle>
+  <PostList posts={posts} />
+</Base>
+
+<style>
+  .count {
+    margin-bottom: 16px;
+  }
+</style>

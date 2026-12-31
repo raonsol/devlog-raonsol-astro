@@ -1,0 +1,385 @@
+/* 색은 모두 여기 변수로 둔다. 테마 전환은 <html data-theme>만 바꾼다. */
+:root {
+  --gray-0: #f8f9fa;
+  --gray-1: #f1f3f5;
+  --gray-2: #e9ecef;
+  --gray-3: #dee2e6;
+  --gray-4: #ced4da;
+  --gray-5: #adb5bd;
+  --gray-6: #868e96;
+  --gray-7: #495057;
+  --gray-8: #343a40;
+  --gray-9: #212529;
+
+  --bg: #ffffff;
+  --text: var(--gray-9);
+  --text-secondary: var(--gray-7);
+  --text-tertiary: var(--gray-6);
+  --text-muted: var(--gray-5);
+  --text-on-hover: var(--gray-0);
+  --border: var(--gray-4);
+  --surface: var(--gray-1);
+  --surface-hover: var(--gray-3);
+  --divider: var(--gray-2);
+  --icon: var(--gray-6);
+  --header-bg: rgba(255, 255, 255, 0.85);
+  --header-shadow: rgba(0, 0, 0, 0.08);
+  --code-inline-bg: var(--gray-2);
+  --tag-text: var(--gray-7);
+  --tag-selected-bg: var(--gray-7);
+  --tag-selected-text: var(--gray-0);
+  --table-stripe: var(--gray-1);
+
+  --font-sans:
+    "Noto Sans KR Variable", "Noto Sans KR", system-ui, -apple-system,
+    sans-serif;
+  --font-mono:
+    "Source Code Pro Variable", "Source Code Pro", ui-monospace, Menlo,
+    monospace;
+  --font-title: "Gugi", var(--font-sans);
+
+  --content-width: 680px;
+  --header-height: 60px;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: var(--gray-9);
+  --text: var(--gray-0);
+  --text-secondary: var(--gray-4);
+  --text-tertiary: var(--gray-5);
+  --text-muted: var(--gray-6);
+  --text-on-hover: var(--gray-9);
+  --border: var(--gray-6);
+  --surface: var(--gray-8);
+  --surface-hover: var(--gray-7);
+  --divider: var(--gray-8);
+  --icon: var(--gray-5);
+  --header-bg: rgba(33, 37, 41, 0.85);
+  --header-shadow: rgba(255, 255, 255, 0.08);
+  --code-inline-bg: var(--gray-7);
+  --tag-text: var(--gray-2);
+  --tag-selected-bg: var(--gray-2);
+  --tag-selected-text: var(--gray-9);
+  --table-stripe: #292e33;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: calc(var(--header-height) + 24px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+ul,
+ol,
+figure,
+blockquote {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text-tertiary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* 코드 하이라이트(Shiki): 어두운 테마에서는 --shiki-dark 값을 쓴다. */
+:root[data-theme="dark"] .astro-code,
+:root[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+/* ---------- 글 본문 ---------- */
+
+.prose {
+  font-size: 17.6px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose table,
+.prose blockquote,
+.prose pre,
+.prose img,
+.prose .katex-display {
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.prose h2 {
+  margin: 64px 0 24px;
+  font-size: 28px;
+}
+
+.prose h3 {
+  margin: 48px 0 24px;
+  font-size: 22.4px;
+}
+
+.prose h4 {
+  margin: 32px 0 24px;
+  font-size: 17.6px;
+}
+
+.prose h5 {
+  margin: 24px 0 8px;
+  font-size: 16px;
+}
+
+.prose h6 {
+  margin: 24px 0 8px;
+  font-size: 14.4px;
+}
+
+.prose .heading-anchor {
+  margin-left: 8px;
+  color: var(--text-muted);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.prose :is(h2, h3, h4, h5, h6):hover .heading-anchor,
+.prose .heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.prose a:not(.heading-anchor) {
+  padding: 1.6px 0;
+  color: var(--text);
+}
+
+.prose a:not(.heading-anchor):hover {
+  background-color: var(--text);
+  color: var(--text-on-hover);
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 32px;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ul ul {
+  list-style: circle;
+}
+
+.prose ul ul ul {
+  list-style: square;
+}
+
+.prose li {
+  margin-bottom: 12.8px;
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin-top: 12.8px;
+  margin-bottom: 0;
+}
+
+.prose ul.contains-task-list {
+  padding-left: 8px;
+  list-style: none;
+}
+
+.prose blockquote {
+  padding: 18px 24px;
+  border-left: 4px solid var(--border);
+  background-color: var(--surface);
+}
+
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.prose table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.prose th {
+  border-bottom: 2px solid var(--border);
+  font-weight: 700;
+}
+
+.prose td {
+  border-top: 1px solid var(--border);
+}
+
+.prose th,
+.prose td {
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.prose tbody tr:nth-of-type(even) {
+  background-color: var(--table-stripe);
+}
+
+.prose code {
+  font-family: var(--font-mono);
+}
+
+.prose :not(pre) > code {
+  padding: 1.6px 4.8px;
+  border-radius: 4px;
+  background-color: var(--code-inline-bg);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.prose pre {
+  padding: 20px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 14.4px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.prose pre:focus-visible {
+  outline-offset: -2px;
+}
+
+.prose img {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  border-radius: 4px;
+}
+
+.prose hr {
+  margin: 48px 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+}
+
+/* 본문의 overflow-wrap이 수식 안쪽 배치를 깨지 않게 되돌린다. */
+.prose .katex {
+  overflow-wrap: normal;
+}
+
+.prose .katex-display {
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.prose section.footnotes {
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--divider);
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+/* 글 안에 넣는 동적 컴포넌트의 공통 틀 */
+.widget {
+  margin: 0 0 24px;
+  padding: 20px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 16px;
+}
+
+.widget button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.widget button:hover {
+  background: var(--surface-hover);
+}

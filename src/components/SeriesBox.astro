@@ -1,0 +1,77 @@
+---
+import { postUrl, seriesUrl, type Post, type Series } from "@/lib/posts";
+
+interface Props {
+  series: Series;
+  current: Post;
+}
+
+const { series, current } = Astro.props;
+---
+
+<aside class="series" aria-label="시리즈">
+  <p class="name">
+    <a href={seriesUrl(series.name)}>SERIES: {series.name}</a>
+    <span>({series.posts.length})</span>
+  </p>
+  <ol>
+    {series.posts.map((post) => (
+      <li>
+        {post.id === current.id ? (
+          <strong aria-current="page">{post.data.title}</strong>
+        ) : (
+          <a href={postUrl(post)}>{post.data.title}</a>
+        )}
+      </li>
+    ))}
+  </ol>
+</aside>
+
+<style>
+  .series {
+    margin-bottom: 64px;
+    padding: 24px;
+    border-radius: 8px;
+    background-color: var(--surface);
+  }
+
+  .name {
+    margin-bottom: 16px;
+    font-weight: 700;
+  }
+
+  .name a {
+    text-decoration: none;
+  }
+
+  .name a:hover {
+    text-decoration: underline;
+  }
+
+  .name span {
+    margin-left: 4px;
+    font-weight: 400;
+    color: var(--text-tertiary);
+  }
+
+  ol {
+    padding-left: 24px;
+    list-style: decimal;
+    font-size: 15.2px;
+    color: var(--text-tertiary);
+  }
+
+  li + li {
+    margin-top: 8px;
+  }
+
+  li a {
+    color: var(--text-tertiary);
+    text-decoration: none;
+  }
+
+  li a:hover,
+  strong {
+    color: var(--text);
+  }
+</style>

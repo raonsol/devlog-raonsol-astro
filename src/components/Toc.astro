@@ -1,0 +1,104 @@
+---
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+}
+
+const items = Astro.props.headings.filter(
+  (heading) =>
+    (heading.depth === 2 || heading.depth === 3) &&
+    // 각주 영역의 화면에 안 보이는 제목은 뺀다.
+    heading.slug !== "footnote-label",
+);
+---
+
+{items.length > 1 && (
+  <nav class="toc" aria-label="목차" data-toc>
+    <ul>
+      {items.map((item) => (
+        <li class:list={{ sub: item.depth === 3 }}>
+          <a href={`#${item.slug}`}>{item.text.replace(/#$/, "").trim()}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<script>
+  // 지금 읽는 제목을 목차에서 표시한다.
+  const toc = document.querySelector("[data-toc]");
+  if (toc) {
+    const links = new Map<string, HTMLAnchorElement>();
+    for (const link of toc.querySelectorAll("a")) {
+      links.set(decodeURIComponent(link.hash.slice(1)), link);
+    }
+    const headings = [...links.keys()]
+      .map((id) => document.getElementById(id))
+      .filter((element) => element !== null);
+
+    const update = () => {
+      let current = headings[0];
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top <= 120) current = heading;
+      }
+      for (const [id, link] of links) {
+        if (id === current?.id) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    };
+
+    let queued = false;
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          update();
+          queued = false;
+        });
+      },
+      { passive: true },
+    );
+    update();
+  }
+</script>
+
+<style>
+  .toc {
+    position: sticky;
+    top: calc(var(--header-height) + 40px);
+    width: 240px;
+    max-height: calc(100vh - var(--header-height) - 80px);
+    overflow-y: auto;
+    padding-left: 16px;
+    border-left: 1px solid var(--divider);
+    font-size: 14.4px;
+  }
+
+  li + li {
+    margin-top: 8px;
+  }
+
+  li.sub {
+    padding-left: 14px;
+  }
+
+  a {
+    display: block;
+    line-height: 1.4;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  a:hover,
+  a[aria-current] {
+    color: var(--text);
+  }
+</style>

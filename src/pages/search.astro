@@ -1,0 +1,143 @@
+---
+import Base from "@/layouts/Base.astro";
+import PageTitle from "@/components/PageTitle.astro";
+---
+
+<Base title="검색" description="글 검색" noindex>
+  <PageTitle title="검색">
+    <label class="visually-hidden" for="search-input">
+      검색어
+    </label>
+    <input
+      id="search-input"
+      type="search"
+      placeholder="제목, 태그, 본문에서 찾기"
+      autocomplete="off"
+      data-search-input
+    />
+    <p class="status" role="status" data-search-status></p>
+  </PageTitle>
+  <ol class="results" data-search-results></ol>
+</Base>
+
+<script>
+  interface Item {
+    url: string;
+    title: string;
+    date: string;
+    tags: string[];
+    excerpt: string;
+    text: string;
+  }
+
+  const input = document.querySelector<HTMLInputElement>("[data-search-input]");
+  const status = document.querySelector<HTMLElement>("[data-search-status]");
+  const results = document.querySelector<HTMLElement>("[data-search-results]");
+
+  if (input && status && results) {
+    let items: Item[] | null = null;
+
+    const load = async () => {
+      if (items) return items;
+      const response = await fetch("/search.json");
+      if (!response.ok) throw new Error(`검색 색인 응답 ${response.status}`);
+      items = (await response.json()) as Item[];
+      return items;
+    };
+
+    const show = (found: Item[], query: string) => {
+      results.replaceChildren(
+        ...found.map((item) => {
+          const li = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = item.url;
+          link.textContent = item.title;
+          const date = document.createElement("time");
+          date.textContent = item.date;
+          const text = document.createElement("p");
+          text.textContent = item.excerpt;
+          li.append(link, date, text);
+          return li;
+        }),
+      );
+      status.textContent = query
+        ? `"${query}" 검색 결과 ${found.length}개`
+        : `글 ${found.length}개`;
+    };
+
+    const search = async () => {
+      const query = input.value.trim();
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      try {
+        const all = await load();
+        const found = all.filter((item) => {
+          const haystack = `${item.title} ${item.tags.join(" ")}`.toLowerCase();
+          return words.every(
+            (word) => haystack.includes(word) || item.text.includes(word),
+          );
+        });
+        show(found, query);
+      } catch {
+        status.textContent =
+          "검색 색인을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+      }
+      const url = new URL(location.href);
+      if (query) url.searchParams.set("q", query);
+      else url.searchParams.delete("q");
+      history.replaceState(null, "", url);
+    };
+
+    input.value = new URLSearchParams(location.search).get("q") ?? "";
+    input.addEventListener("input", search);
+    search();
+    input.focus();
+  }
+</script>
+
+<style>
+  input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .status {
+    margin-top: 12px;
+    font-size: 14.4px;
+    color: var(--text-tertiary);
+    min-height: 1.5em;
+  }
+
+  .results :global(li + li) {
+    margin-top: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--divider);
+  }
+
+  .results :global(a) {
+    font-size: 24px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .results :global(a:hover) {
+    text-decoration: underline;
+  }
+
+  .results :global(time) {
+    display: block;
+    margin: 6px 0 12px;
+    font-size: 14.4px;
+    color: var(--text-tertiary);
+  }
+
+  .results :global(p) {
+    line-height: 1.7;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+</style>

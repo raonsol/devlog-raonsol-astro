@@ -1,0 +1,75 @@
+---
+import { Image } from "astro:assets";
+import profile from "@/assets/profile.jpg";
+import { site } from "@/site.config";
+---
+
+<section class="bio" aria-label="글쓴이">
+  <Image
+    class="photo"
+    src={profile}
+    alt=""
+    width={128}
+    height={128}
+    loading="eager"
+  />
+  <div>
+    <p class="author">@{site.author}</p>
+    <p class="description">{site.description}</p>
+    <p class="links">
+      <a href={site.links.github} rel="me">
+        GitHub
+      </a>
+      <a href={site.links.rss}>RSS</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .bio {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .photo {
+    flex: 0 0 auto;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .author {
+    margin-bottom: 4.8px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .description {
+    margin-bottom: 11.2px;
+    color: var(--text-secondary);
+  }
+
+  .links {
+    display: flex;
+    gap: 12px;
+    font-size: 14.4px;
+  }
+
+  .links a {
+    color: var(--text-tertiary);
+    transition: color 0.3s;
+  }
+
+  .links a:hover {
+    color: var(--text);
+  }
+
+  @media (max-width: 480px) {
+    .photo {
+      width: 88px;
+      height: 88px;
+    }
+  }
+</style>
