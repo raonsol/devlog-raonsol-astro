@@ -1,0 +1,6 @@
+dist
+.astro
+node_modules
+pnpm-lock.yaml
+# 글 본문은 손으로 쓴 줄바꿈과 수식을 그대로 둔다
+src/content
