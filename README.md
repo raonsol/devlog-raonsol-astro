@@ -8,7 +8,7 @@ Node.js 22.23.4 이상과 pnpm이 필요합니다. pnpm 버전은 `package.json`
 
 ```bash
 pnpm install
-pnpm dev      # 개발 서버 (http://localhost:4321)
+pnpm dev      # 개발 서버
 pnpm build    # dist/ 에 정적 파일 생성
 pnpm preview  # 빌드 결과 미리 보기
 ```
@@ -105,24 +105,23 @@ Debian 12, Ubuntu 24.04 이상을 기준으로 합니다. 아래에서 도메인
 1. 패키지를 설치하고, 배포 계정과 폴더를 만듭니다.
 
    ```bash
-   DOMAIN=example.com  # 실제 도메인으로 바꿉니다
-   sudo apt install nginx rsync certbot python3-certbot-nginx
-   sudo useradd --create-home --shell /bin/sh deploy
-   sudo install -d -o deploy -g deploy -m 755 "/var/www/$DOMAIN" "/var/www/$DOMAIN/html"
+   DOMAIN=도메인
+   sudo apt install nginx rsync certbot
+   sudo useradd --create-home --shell /bin/sh blog-deploy
+   sudo install -d -o blog-deploy -g blog-deploy -m 755 "/var/www/$DOMAIN" "/var/www/$DOMAIN/html"
    ```
 
-2. 인증서를 받습니다. 갱신은 certbot이 자동으로 합니다.
-
-   ```bash
-   sudo certbot certonly --nginx -d "$DOMAIN" --deploy-hook "systemctl reload nginx"
-   ```
+2. 인증서를 준비합니다. 설정 파일은 서버에 이미 있는 와일드카드 인증서를 씁니다. 다른 인증서를 쓰려면 설정 파일의 `ssl_certificate`, `ssl_certificate_key` 경로를 바꿉니다.
 
 3. 이 저장소의 `deploy/nginx/`에 있는 설정 파일을 서버로 복사해 설치합니다. 이 파일은 CI가 올리지 않으므로 고칠 때마다 다시 설치합니다.
 
    ```bash
-   sudo install -m 644 "$DOMAIN.conf" /etc/nginx/conf.d/
+   sudo install -m 644 "$DOMAIN.conf" /etc/nginx/sites-available/
+   sudo ln -s "/etc/nginx/sites-available/$DOMAIN.conf" /etc/nginx/sites-enabled/zz-blog.conf
    sudo nginx -t && sudo systemctl reload nginx
    ```
+
+   연결 이름의 `zz-`는 다른 사이트 설정보다 뒤에 읽히게 합니다. 먼저 읽히면 블로그가 443의 기본 서버가 되어 다른 도메인의 요청까지 받습니다.
 
 4. 배포 전용 키를 자기 컴퓨터에서 만듭니다.
 
@@ -130,13 +129,13 @@ Debian 12, Ubuntu 24.04 이상을 기준으로 합니다. 아래에서 도메인
    ssh-keygen -t ed25519 -N "" -C blog-deploy -f blog-deploy
    ```
 
-   서버의 `/home/deploy/.ssh/authorized_keys`에 공개 키를 아래처럼 한 줄로 넣습니다. 이 키로는 블로그 폴더에 쓰는 일만 할 수 있습니다.
+   서버의 `/home/blog-deploy/.ssh/authorized_keys`에 공개 키를 아래처럼 한 줄로 넣습니다. 이 키로는 블로그 폴더에 쓰는 일만 할 수 있습니다.
 
    ```text
    command="/usr/bin/rrsync -wo /var/www/도메인",restrict ssh-ed25519 AAAA... blog-deploy
    ```
 
-   `.ssh`는 `deploy` 소유에 권한 700, `authorized_keys`는 600이어야 합니다.
+   `.ssh`는 `blog-deploy` 소유에 권한 700, `authorized_keys`는 600이어야 합니다.
 
 ### GitHub 설정 (처음 한 번)
 
@@ -146,7 +145,7 @@ Settings → Environments에서 `production`을 만들고, 배포 브랜치를 `
 | -------------------- | --------------------------------------------------------------------------------------------- |
 | `DEPLOY_HOST`        | 서버 주소. Cloudflare 프록시를 켰다면 SSH가 통하지 않으므로 도메인 대신 실제 주소를 적습니다. |
 | `DEPLOY_PORT`        | SSH 포트. 22면 생략합니다.                                                                    |
-| `DEPLOY_USER`        | `deploy`                                                                                      |
+| `DEPLOY_USER`        | `blog-deploy`                                                                                 |
 | `DEPLOY_SSH_KEY`     | 개인 키 파일 `blog-deploy`의 내용 전체                                                        |
 | `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan -p 포트 서버주소`의 출력. 서버의 실제 지문과 같은지 확인하고 넣습니다.           |
 
