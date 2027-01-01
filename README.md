@@ -67,42 +67,60 @@ scripts/             pnpm check 가 돌리는 검사
 
 `.github/workflows/ci.yml` 하나만 있습니다.
 
+```mermaid
+flowchart TD
+    pr["PR 열기 · 커밋 추가"] --> draft{"초안인가?"}
+    draft -->|예| wait["검사하지 않음"]
+    draft -->|아니요| check["pnpm check · pnpm build"]
+    check -->|실패| fix["고쳐서 다시 커밋"]
+    fix --> pr
+    check -->|통과| label{"no-automerge 라벨?"}
+    label -->|없음| merge["squash 자동 병합"]
+    label -->|있음| manual["직접 병합"]
+    merge -->|workflow_dispatch| enabled{"DEPLOY_ENABLED가 true?"}
+    manual -->|push| enabled
+    enabled -->|아니요| skip["배포하지 않음"]
+    enabled -->|예| build["main을 새로 빌드"]
+    build -->|"rsync (SSH)"| nginx["서버의 nginx"]
+    nginx --> site["블로그"]
+```
+
 - 검사는 PR에서만 돕니다. 초안 PR에서는 돌지 않습니다.
 - `pnpm check`와 `pnpm build`가 통과하면 같은 작업의 마지막 단계에서 PR을 squash로 병합하고 브랜치를 지웁니다.
 - 병합을 막으려면 PR을 초안으로 두거나 `no-automerge` 라벨을 붙입니다. 라벨만 떼어서는 다시 돌지 않으니, 그때는 직접 병합하거나 커밋을 올립니다.
 - squash 커밋 제목이 PR 제목이 되므로 PR 제목도 커밋 규칙을 따릅니다.
 - main에 push될 때는 검사를 다시 돌리지 않습니다.
-
 - 병합한 뒤에는 main을 새로 빌드해 배포합니다. `GITHUB_TOKEN`으로 한 병합은 `push` 트리거를 일으키지 않으므로, 병합 단계 다음에 `workflow_dispatch`로 배포를 실행합니다. 직접 병합하면 `push`로 배포합니다.
 
 ## 배포
 
-https://blog.raonsol.dev 를 nginx가 정적 파일로 내보냅니다. CI의 `deploy` 작업이 `dist/`를 서버의 `/var/www/blog.raonsol.dev/html/`로 전송합니다(`scripts/deploy.sh`). 저장소 변수 `DEPLOY_ENABLED`를 `true`로 만들기 전에는 배포하지 않습니다.
+nginx가 정적 파일을 내보냅니다. CI의 `deploy` 작업이 `dist/`를 서버의 `/var/www/도메인/html/`로 전송합니다(`scripts/deploy.sh`). 저장소 변수 `DEPLOY_ENABLED`를 `true`로 만들기 전에는 배포하지 않습니다.
 
 수동으로 다시 배포하려면 Actions의 CI 워크플로에서 `Run workflow`를 누릅니다.
 
 ### 서버 준비 (처음 한 번)
 
-Debian 12, Ubuntu 24.04 이상을 기준으로 합니다. 먼저 `blog.raonsol.dev`의 DNS가 서버를 가리키고 80, 443 포트가 열려 있어야 합니다. `.dev`는 브라우저가 HTTPS로만 접속하므로 인증서가 꼭 필요합니다.
+Debian 12, Ubuntu 24.04 이상을 기준으로 합니다. 아래에서 도메인은 `astro.config.mjs`의 `site`에 적은 것입니다. 먼저 도메인의 DNS가 서버를 가리키고 80, 443 포트가 열려 있어야 합니다. 블로그는 HTTPS로만 내보내므로 인증서가 꼭 필요합니다.
 
 1. 패키지를 설치하고, 배포 계정과 폴더를 만듭니다.
 
    ```bash
+   DOMAIN=example.com  # 실제 도메인으로 바꿉니다
    sudo apt install nginx rsync certbot python3-certbot-nginx
    sudo useradd --create-home --shell /bin/sh deploy
-   sudo install -d -o deploy -g deploy -m 755 /var/www/blog.raonsol.dev /var/www/blog.raonsol.dev/html
+   sudo install -d -o deploy -g deploy -m 755 "/var/www/$DOMAIN" "/var/www/$DOMAIN/html"
    ```
 
 2. 인증서를 받습니다. 갱신은 certbot이 자동으로 합니다.
 
    ```bash
-   sudo certbot certonly --nginx -d blog.raonsol.dev --deploy-hook "systemctl reload nginx"
+   sudo certbot certonly --nginx -d "$DOMAIN" --deploy-hook "systemctl reload nginx"
    ```
 
-3. 이 저장소의 `deploy/nginx/blog.raonsol.dev.conf`를 서버로 복사해 설치합니다. 이 파일은 CI가 올리지 않으므로 고칠 때마다 다시 설치합니다.
+3. 이 저장소의 `deploy/nginx/`에 있는 설정 파일을 서버로 복사해 설치합니다. 이 파일은 CI가 올리지 않으므로 고칠 때마다 다시 설치합니다.
 
    ```bash
-   sudo install -m 644 blog.raonsol.dev.conf /etc/nginx/conf.d/
+   sudo install -m 644 "$DOMAIN.conf" /etc/nginx/conf.d/
    sudo nginx -t && sudo systemctl reload nginx
    ```
 
@@ -115,7 +133,7 @@ Debian 12, Ubuntu 24.04 이상을 기준으로 합니다. 먼저 `blog.raonsol.d
    서버의 `/home/deploy/.ssh/authorized_keys`에 공개 키를 아래처럼 한 줄로 넣습니다. 이 키로는 블로그 폴더에 쓰는 일만 할 수 있습니다.
 
    ```text
-   command="/usr/bin/rrsync -wo /var/www/blog.raonsol.dev",restrict ssh-ed25519 AAAA... blog-deploy
+   command="/usr/bin/rrsync -wo /var/www/도메인",restrict ssh-ed25519 AAAA... blog-deploy
    ```
 
    `.ssh`는 `deploy` 소유에 권한 700, `authorized_keys`는 600이어야 합니다.
