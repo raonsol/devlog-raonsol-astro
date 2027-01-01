@@ -67,14 +67,69 @@ scripts/             pnpm check 가 돌리는 검사
 
 `.github/workflows/ci.yml` 하나만 있습니다.
 
-- PR에서만 돕니다. 초안 PR에서는 돌지 않습니다.
+- 검사는 PR에서만 돕니다. 초안 PR에서는 돌지 않습니다.
 - `pnpm check`와 `pnpm build`가 통과하면 같은 작업의 마지막 단계에서 PR을 squash로 병합하고 브랜치를 지웁니다.
 - 병합을 막으려면 PR을 초안으로 두거나 `no-automerge` 라벨을 붙입니다. 라벨만 떼어서는 다시 돌지 않으니, 그때는 직접 병합하거나 커밋을 올립니다.
 - squash 커밋 제목이 PR 제목이 되므로 PR 제목도 커밋 규칙을 따릅니다.
 - main에 push될 때는 검사를 다시 돌리지 않습니다.
 
-`GITHUB_TOKEN`으로 한 병합은 다른 워크플로의 `push` 트리거를 일으키지 않습니다. 배포를 GitHub Actions로 붙일 때는 이 점을 고려해야 합니다(예: 호스팅 쪽의 Git 연동 빌드 사용).
+- 병합한 뒤에는 main을 새로 빌드해 배포합니다. `GITHUB_TOKEN`으로 한 병합은 `push` 트리거를 일으키지 않으므로, 병합 단계 다음에 `workflow_dispatch`로 배포를 실행합니다. 직접 병합하면 `push`로 배포합니다.
 
 ## 배포
 
-아직 정해 두지 않았습니다. `pnpm build`가 만드는 `dist/`를 정적 호스팅에 올리면 됩니다.
+https://blog.raonsol.dev 를 nginx가 정적 파일로 내보냅니다. CI의 `deploy` 작업이 `dist/`를 서버의 `/var/www/blog.raonsol.dev/html/`로 전송합니다(`scripts/deploy.sh`). 저장소 변수 `DEPLOY_ENABLED`를 `true`로 만들기 전에는 배포하지 않습니다.
+
+수동으로 다시 배포하려면 Actions의 CI 워크플로에서 `Run workflow`를 누릅니다.
+
+### 서버 준비 (처음 한 번)
+
+Debian 12, Ubuntu 24.04 이상을 기준으로 합니다. 먼저 `blog.raonsol.dev`의 DNS가 서버를 가리키고 80, 443 포트가 열려 있어야 합니다. `.dev`는 브라우저가 HTTPS로만 접속하므로 인증서가 꼭 필요합니다.
+
+1. 패키지를 설치하고, 배포 계정과 폴더를 만듭니다.
+
+   ```bash
+   sudo apt install nginx rsync certbot python3-certbot-nginx
+   sudo useradd --create-home --shell /bin/sh deploy
+   sudo install -d -o deploy -g deploy -m 755 /var/www/blog.raonsol.dev /var/www/blog.raonsol.dev/html
+   ```
+
+2. 인증서를 받습니다. 갱신은 certbot이 자동으로 합니다.
+
+   ```bash
+   sudo certbot certonly --nginx -d blog.raonsol.dev --deploy-hook "systemctl reload nginx"
+   ```
+
+3. 이 저장소의 `deploy/nginx/blog.raonsol.dev.conf`를 서버로 복사해 설치합니다. 이 파일은 CI가 올리지 않으므로 고칠 때마다 다시 설치합니다.
+
+   ```bash
+   sudo install -m 644 blog.raonsol.dev.conf /etc/nginx/conf.d/
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+4. 배포 전용 키를 자기 컴퓨터에서 만듭니다.
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C blog-deploy -f blog-deploy
+   ```
+
+   서버의 `/home/deploy/.ssh/authorized_keys`에 공개 키를 아래처럼 한 줄로 넣습니다. 이 키로는 블로그 폴더에 쓰는 일만 할 수 있습니다.
+
+   ```text
+   command="/usr/bin/rrsync -wo /var/www/blog.raonsol.dev",restrict ssh-ed25519 AAAA... blog-deploy
+   ```
+
+   `.ssh`는 `deploy` 소유에 권한 700, `authorized_keys`는 600이어야 합니다.
+
+### GitHub 설정 (처음 한 번)
+
+Settings → Environments에서 `production`을 만들고, 배포 브랜치를 `main`으로 제한한 뒤 비밀값을 넣습니다. 저장소가 공개라 서버 주소도 비밀값으로 둡니다.
+
+| 비밀값               | 내용                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `DEPLOY_HOST`        | 서버 주소. Cloudflare 프록시를 켰다면 SSH가 통하지 않으므로 도메인 대신 실제 주소를 적습니다. |
+| `DEPLOY_PORT`        | SSH 포트. 22면 생략합니다.                                                                    |
+| `DEPLOY_USER`        | `deploy`                                                                                      |
+| `DEPLOY_SSH_KEY`     | 개인 키 파일 `blog-deploy`의 내용 전체                                                        |
+| `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan -p 포트 서버주소`의 출력. 서버의 실제 지문과 같은지 확인하고 넣습니다.           |
+
+마지막으로 Settings → Secrets and variables → Actions → Variables에 `DEPLOY_ENABLED`를 `true`로 추가합니다.
