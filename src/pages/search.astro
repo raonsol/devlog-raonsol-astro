@@ -35,13 +35,21 @@ import PageTitle from "@/components/PageTitle.astro";
   const results = document.querySelector<HTMLElement>("[data-search-results]");
 
   if (input && status && results) {
-    let items: Item[] | null = null;
+    let items: Promise<Item[]> | null = null;
 
-    const load = async () => {
-      if (items) return items;
-      const response = await fetch("/search.json");
-      if (!response.ok) throw new Error(`검색 색인 응답 ${response.status}`);
-      items = (await response.json()) as Item[];
+    // 색인은 한 번만 받는다. 받는 중에 온 검색도 같은 요청을 기다린다.
+    const load = () => {
+      items ??= fetch("/search.json")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`검색 색인 응답 ${response.status}`);
+          }
+          return response.json() as Promise<Item[]>;
+        })
+        .catch((error) => {
+          items = null;
+          throw error;
+        });
       return items;
     };
 
@@ -70,6 +78,8 @@ import PageTitle from "@/components/PageTitle.astro";
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       try {
         const all = await load();
+        // 기다리는 동안 검색어가 바뀌었으면 그쪽 검색이 그린다.
+        if (input.value.trim() !== query) return;
         const found = all.filter((item) => {
           const haystack = `${item.title} ${item.tags.join(" ")}`.toLowerCase();
           return words.every(
@@ -78,6 +88,7 @@ import PageTitle from "@/components/PageTitle.astro";
         });
         show(found, query);
       } catch {
+        if (input.value.trim() !== query) return;
         status.textContent =
           "검색 색인을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
       }
