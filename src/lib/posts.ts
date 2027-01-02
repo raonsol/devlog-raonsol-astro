@@ -41,6 +41,7 @@ export function countTags(posts: Post[]): Count[] {
       counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
   }
+  assertUniqueSlugs("태그", counts.keys());
   return [...counts]
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ko"));
@@ -60,6 +61,7 @@ export function groupSeries(posts: Post[]): Series[] {
     if (!name) continue;
     groups.set(name, [...(groups.get(name) ?? []), post]);
   }
+  assertUniqueSlugs("시리즈", groups.keys());
   return [...groups]
     .map(([name, items]) => {
       const sorted = items.sort(
@@ -74,9 +76,34 @@ export function groupSeries(posts: Post[]): Series[] {
     .sort((a, b) => b.lastUpdated.getTime() - a.lastUpdated.getTime());
 }
 
-/** 태그·시리즈 이름을 주소 조각으로 바꾼다. 공백만 `-`로 바꾸고 한글은 그대로 둔다. */
+/**
+ * 태그·시리즈 이름을 주소 조각(라우트의 params 값)으로 바꾼다. 한글은 그대로 둔다.
+ * 주소에서 다른 뜻으로 읽히는 문자는 그대로 두면 링크가 깨지므로 바꾼다:
+ * `#`은 `sharp`(C# → Csharp), 공백과 `/ \ ? % &`는 `-`.
+ */
 export function toSlug(name: string): string {
-  return name.trim().replace(/\s+/g, "-");
+  return name
+    .trim()
+    .replace(/#/g, "sharp")
+    .replace(/[\s/\\?%&]+/g, "-");
+}
+
+/**
+ * 이름은 다른데 주소가 같아지는 태그·시리즈가 있으면 빌드를 멈춘다.
+ * 대소문자만 다른 것도 막는다. 대소문자를 구분하지 않는 파일 시스템에서 폴더가 겹친다.
+ */
+function assertUniqueSlugs(kind: string, names: Iterable<string>): void {
+  const seen = new Map<string, string>();
+  for (const name of names) {
+    const key = toSlug(name).toLowerCase();
+    const other = seen.get(key);
+    if (other !== undefined) {
+      throw new Error(
+        `${kind} 주소가 겹칩니다: "${other}"와 "${name}". 하나로 통일하세요.`,
+      );
+    }
+    seen.set(key, name);
+  }
 }
 
 export const tagUrl = (tag: string) => `/tags/${toSlug(tag)}/`;

@@ -45,17 +45,28 @@ jobs:
 
       # 위 단계가 모두 통과하면 검사한 그 커밋을 squash로 병합한다.
       # 병합을 막으려면 PR에 `no-automerge` 라벨을 붙이거나 초안으로 둔다.
+      # Dependabot PR은 토큰이 읽기 전용이라 병합하지 않는다.
       - name: PR 병합
         if: >-
           github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]' &&
           !contains(github.event.pull_request.labels.*.name, 'no-automerge')
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: >-
-          gh pr merge "$PR_NUMBER"
-          --repo "$GITHUB_REPOSITORY"
-          --squash
-          --delete-branch
-          --match-head-commit "$HEAD_SHA"
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          # 검사한 것은 PR과 그때의 base를 합친 커밋이다(첫 부모가 base).
+          # 그 사이 base에 다른 커밋이 들어왔으면 합친 결과는 검사한 적이 없으므로 병합하지 않는다.
+          tested_base=$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)
+          current_base=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BASE_REF" --jq .object.sha)
+          if [ -z "$tested_base" ] || [ "$tested_base" != "$current_base" ]; then
+            echo "::error::검사 뒤 $BASE_REF 브랜치가 바뀌어 병합하지 않았습니다. $BASE_REF 를 PR 브랜치에 합쳐 다시 올리세요."
+            exit 1
+          fi
+          gh pr merge "$PR_NUMBER" \
+            --repo "$GITHUB_REPOSITORY" \
+            --squash \
+            --delete-branch \
+            --match-head-commit "$HEAD_SHA"
