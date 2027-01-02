@@ -1,14 +1,19 @@
 name: CI
 
-# PR에서만 돈다. main에는 PR로만 들어오므로 push에서 같은 검사를 다시 돌리지 않는다.
+# 검사는 PR에서만, 배포는 main에서만 돈다. main에는 PR로만 들어오므로 검사를 다시 돌리지 않는다.
 # 초안(draft) PR에서는 돌지 않고, 초안을 풀면(ready_for_review) 돈다.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # 직접 병합했을 때의 배포. 아래 check가 GITHUB_TOKEN으로 한 병합은 push를 일으키지 않는다.
+  push:
+    branches: [main]
+  # check가 병합한 뒤의 배포와 수동 재배포
+  workflow_dispatch:
 
 # 같은 PR에 새 커밋이 오면 돌던 검사를 멈추고 새로 돈다.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -17,17 +22,18 @@ permissions:
 jobs:
   check:
     name: 검사, 빌드, 병합
-    if: ${{ !github.event.pull_request.draft }}
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # 마지막 병합 단계에 필요하다. 바깥 저장소(fork)의 PR은 GitHub가 읽기 전용으로 낮춘다.
+    # 마지막 병합, 배포 실행 단계에 필요하다. 바깥 저장소(fork)의 PR은 GitHub가 읽기 전용으로 낮춘다.
     permissions:
+      actions: write
       contents: write
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
         with:
-          # 검사 단계가 토큰을 쓰지 못하게 한다. 토큰은 병합 단계에만 넘긴다.
+          # 검사 단계가 토큰을 쓰지 못하게 한다. 토큰은 마지막 두 단계에만 넘긴다.
           persist-credentials: false
 
       # package.json의 packageManager에 적힌 pnpm과 Node.js를 설치하고
@@ -47,6 +53,7 @@ jobs:
       # 병합을 막으려면 PR에 `no-automerge` 라벨을 붙이거나 초안으로 둔다.
       # Dependabot PR은 토큰이 읽기 전용이라 병합하지 않는다.
       - name: PR 병합
+        id: merge
         if: >-
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.actor != 'dependabot[bot]' &&
@@ -70,3 +77,57 @@ jobs:
             --squash \
             --delete-branch \
             --match-head-commit "$HEAD_SHA"
+
+      # workflow_dispatch는 GITHUB_TOKEN으로도 실행된다.
+      - name: 배포 실행
+        if: steps.merge.outcome == 'success' && vars.DEPLOY_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  # 병합된 main을 새로 빌드해 올린다. PR의 빌드 결과를 쓰면 그사이 병합된 다른 PR이 빠질 수 있다.
+  # 저장소 변수 DEPLOY_ENABLED가 true일 때만 돈다. 필요한 값은 README "배포"에 있다.
+  deploy:
+    name: 배포
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://blog.raonsol.dev
+    # 올리는 도중에 끊지 않고 차례로 돈다.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 기다리는 동안 main이 더 나아갔으면 최신 커밋을 올린다.
+          ref: main
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+
+      - run: pnpm build
+
+      - name: 서버로 전송
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: bash scripts/deploy.sh
+
+      - name: 응답 확인
+        run: >-
+          curl --fail --silent --show-error --output /dev/null
+          --retry 3 --retry-all-errors --max-time 20
+          https://blog.raonsol.dev/
